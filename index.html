@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Lucky Art Wheel – Vernisaj Yerevan</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body { 
+            font-family: 'Inter', sans-serif; 
+            /* Rich red background from the Jackpot design */
+            background-color: #C00000;
+        }
+
+        /* Custom styles for the pointer */
+        #wheelContainer {
+            position: relative;
+            margin: 0 auto;
+            /* Applying a large, soft shadow for 3D effect */
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.7);
+            border-radius: 50%;
+            /* Added a strong gold border for the wheel rim */
+            border: 10px solid #FFD700;
+        }
+
+        #wheelPointer {
+            position: absolute;
+            top: -20px; 
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px; 
+            height: 40px;
+            z-index: 20; 
+        }
+        
+        /* Pulse effect for the spin button - now Gold theme */
+        .pulse-shadow {
+            box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.7);
+            animation: pulse 2s infinite;
+        }
+
+        .pulse-shadow:hover {
+            animation-play-state: paused;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(255, 215, 0, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 215, 0, 0);
+            }
+        }
+        
+        /* Modern Pop-up - set to a contrasting dark color */
+        #resultPopup {
+            background-color: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(4px);
+        }
+        
+        /* Styling for the re-introduced language selector */
+        #languageSelect {
+            appearance: none;
+            /* Using a white down arrow for the red/dark background */
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="%23FFFFFF"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a 1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" /></svg>');
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1.5em;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-gray-100 p-4 md:p-8">
+
+<div class="max-w-xl mx-auto text-center">
+    <!-- Title with Gold/Red Theme but using your content -->
+    <h1 id="titleText" class="text-5xl font-extrabold mt-4 mb-2 tracking-tight">
+        <span class="bg-clip-text text-transparent bg-gradient-to-r from-yellow-300 to-red-600">
+            Lucky Art Wheel – Vernisaj Yerevan
+        </span>
+    </h1>
+
+    <!-- Language Selector (Reintroduced) -->
+    <div class="flex justify-center my-6">
+        <select id="languageSelect" class="bg-red-800 border-2 border-yellow-400 text-yellow-100 py-3 px-6 pr-10 rounded-xl shadow-lg">
+            <option value="en">English</option>
+            <option value="am">Հայերեն</option>
+            <option value="ru">Русский</option>
+            <option value="ua">Українська</option>
+            <option value="fa">فارسی</option>
+            <option value="ar">العربية</option>
+            <option value="de">Deutsch</option>
+            <option value="hi">हिन्दी</option>
+            <option value="it">Italiano</option>
+            <option value="sv">Svenska</option>
+            <option value="pl">Polski</option>
+            <option value="kk">Қазақша</option>
+        </select>
+    </div>
+    
+    <!-- Subtitle (Reintroduced) -->
+    <div class="subtitle text-xl font-medium text-yellow-200 mb-8" id="subtitleText">
+        Spend 25,000 AMD → Spin → Win an Armenian Surprise!
+    </div>
+
+    <!-- Wheel Container and Pointer -->
+    <div id="wheelContainer" class="w-full max-w-sm md:max-w-md mx-auto aspect-square">
+        <!-- Pointer (Arrow SVG) - Gold color -->
+        <div id="wheelPointer">
+            <svg viewBox="0 0 100 100" class="w-full h-full text-yellow-300 drop-shadow-2xl">
+                <polygon points="50,0 100,100 0,100" fill="currentColor" />
+            </svg>
+        </div>
+        <canvas id="wheelCanvas" class="w-full h-full" width="420" height="420"></canvas>
+    </div>
+
+    <!-- Spin Button - Gold and Red theme -->
+    <button class="
+        btn-spin pulse-shadow w-full max-w-xs md:max-w-sm mx-auto block
+        mt-10 mb-12 py-4 px-10 bg-gradient-to-r from-yellow-400 to-red-600 text-black text-3xl font-black uppercase
+        rounded-full shadow-2xl hover:from-yellow-500 hover:to-red-700 transition duration-300
+        transform hover:scale-[1.03] active:scale-95 disabled:opacity-50 disabled:animate-none
+        " id="spinBtn">
+        SPIN
+    </button>
+</div>
+
+<!-- Pop-up Modal -->
+<div id="resultPopup" class="
+    hidden fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-300
+    ">
+    <div class="
+        popup-content bg-yellow-100 p-10 rounded-2xl shadow-2xl w-full max-w-sm
+        transform scale-95 opacity-0 transition-all duration-80
+        " id="popupContent">
+        <div class="text-5xl mb-4">✨</div>
+        <div class="popup-title text-3xl font-extrabold text-red-700 mb-4" id="popupTitle"></div>
+        <div id="prizeText" class="text-2xl font-bold text-red-600 mb-8"></div>
+        <button class="
+            btn-close bg-gradient-to-r from-red-600 to-yellow-400 text-white py-3 px-10 rounded-xl
+            font-bold text-lg hover:from-red-700 hover:to-yellow-500 transition duration-150 shadow-md
+            " onclick="closeResult()" id="closeBtn">
+            CLAIM PRIZE
+        </button>
+    </div>
+</div>
+
+<script>
+/* ======================= TRANSLATIONS & PRIZE DATA (Extracted Content) ======================= */
+
+const translations = {
+    title:{en:"Lucky Art Wheel – Vernisaj Yerevan",am:"Բախտի Անիվ – Վերնիսաժ Երևան",ru:"Колесо Удачи – Вернисаж Ереван",ua:"Колесо Удачі – Вернісаж Єреван",fa:"چرخ شانس – ورنیساج ایروان",ar:"عجلة الحظ – فيرنيساج يريفان",de:"Glücksrad – Vernisaj Jerewan",hi:"भाग्य चक्र – येरेवन",it:"Ruota della Fortuna – Vernisaj",sv:"Lyckohjulet – Vernisaj",pl:"Koło Szczęścia – Vernisaj",kk:"Бақыт Дөңгелегі – Вернисаж"},
+    subtitle:{en:"Spend 25,000 AMD → Spin → Win an Armenian Surprise!",am:"Գնեք 25,000 դրամից ավելի → Պտտեցեք → Հաղթեք նվեր!",ru:"Купите от 25,000 драм → Крутите → Выигрывайте приз!",ua:"Купуйте від 25,000 драм → Крутіть → Вигравайте!",fa:"۲۵۰۰۰ درام خرید کنید → بچرخانید → جایزه ببرید!",ar:"اشترِ بـ 25000 درام → دوّر → اربح!",de:"Ab 25.000 AMD kaufen → Drehen → Gewinnen!",hi:"25,000 एएमडी खरीदें → घुमाएँ → जीतें!",it:"Spendi 25.000 AMD → Gira → Vinci!",sv:"Handla för 25.000 AMD → Snurra → Vinn!",pl:"Kup za 25 000 AMD → Zakręć → Wygraj!",kk:"25 000 теңгеге сатып ал → Айналдыр → Жең!"},
+    youWon:{en:"YOU WON!", am:"ԴՈՒՔ ՀԱՂԹԵՑԻՔ!", ru:"ВЫ ВЫИГРАЛИ!", ua:"ВИ ВИГРАЛИ!", fa:"شما بردید!", ar:"لقد ربحت!", de:"SIE HABEN GEWONNEN!", hi:"आप जीत गए!", it:"HAI VINTO!", sv:"DU VANN!", pl:"WYGRAŁEŚ!", kk:"СІЗ ҰТТЫҢЫԶ!"},
+    grandPrizeTitle:{en:"GRAND PRIZE!", am:"ԳԼԽԱՎՈՐ ՄՐՑԱՆԱԿ!", ru:"ГЛАВНЫЙ ПРИЗ!", ua:"ГОЛОВНИЙ ПРИЗ!", fa:"جایزه بزرگ!", ar:"الجائزة الكبرى!", de:"HAUPTPREIS!", hi:"ग्रांड प्राइज!", it:"PREMIO GRANDE!", sv:"STORVINST!", pl:"NAGRODA GŁÓWNA!", kk:"БАС ЖҮЛДЕ!"},
+    spin:{en:"SPIN", am:"ՊՏՏԵՑՆԵԼ", ru:"КРУТИТЬ", ua:"КРУТИТИ", fa:"چرخش", ar:"دوّر", de:"DREHEN", hi:"घुमाएँ", it:"GIRA", sv:"SNURRA", pl:"ZAKRĘĆ", kk:"АЙНАԼԴԻՐՈՒ"},
+    claimPrize:{en:"CLAIM PRIZE", am:"ՍՏԱՆԱԼ ՄՐՑԱՆԱԿԸ", ru:"ЗАБРАТЬ ПРИЗ", ua:"ЗАБРАТИ ПРИЗ", fa:"دریافت جایزه", ar:"استلم الجائزة", de:"PREIS ABHOLEN", hi:"पुरस्कार लें", it:"RITIRA IL PREMIO", sv:"HÄMTA PRIS", pl:"ODBierz NAGRODĘ", kk:"ЖҮЛДЕНІ ԱԼՈՒ"}
+};
+
+const prizeTranslations = {
+    magnet:{en:"Mini Armenian Magnet",am:"Փոքր հայկական մագնիս",ru:"Мини магнит",ua:"Міні-магніт",fa:"مگنت کوچک",ar:"مغناطيس صغير",de:"Mini Magnet",hi:"मैग्नेट",it:"Mini Magnete",sv:"Mini Magnet",pl:"Mały magnes",kk:"Кіші магнит"},
+    stickers:{en:"Sticker Pack",am:"Սթիքերների փաթեթ",ru:"Набор стикеров",ua:"Пак наклейок",fa:"بسته استیکر",ar:"مجموعة ملصقات",de:"Sticker Paket",hi:"स्टिकर पैक",it:"Pacchetto Adesivi",sv:"Klistermärken",pl:"Naklejki",kk:"Жабысқақтар"},
+    discount5:{en:"5% Discount",am:"5% Զեղչ",ru:"Скидка 5%",ua:"Знижка 5%",fa:"۵٪ تخفیف",ar:"خصم 5٪",de:"5% Rabatt",hi:"5% छूट",it:"Sconto 5%",sv:"5% Rabatt",pl:"5% Zniżki",kk:"5% жеңілдік"},
+    chocolate:{en:"Pomegranate Chocolate",am:"Նուռով շոկոլադ",ru:"Шоколад с гранатом",ua:"Шоколад з гранатом",fa:"شکلات اناری",ar:"شوكلات بالرمان",de:"Granatapfel Schokolade",hi:"अनार चॉकलेट",it:"Cioccolato al melograno",sv:"Granatäppelchoklad",pl:"Czekolada z granatem",kk:"Анарлы шоколад"},
+    bookmark:{en:"Carpet Bookmark",am:"Գորգանման էջանիշ",ru:"Ковровая закладка",ua:"Килимна закладка",fa:"نشانه قالی",ar:"إشارة كتاب",de:"Teppich Lesezeichen",hi:"बुकմարք",it:"Segnalibro",sv:"Bokmärke",pl:"Zakładka",kk:"Бетбелгі"},
+    nothing:{en:"A Free Smile!",am:"Անվճար ժպիտ!",ru:"Улыбка!",ua:"Посмішка!",fa:"لبخند رایگان!",ar:"ابتسامة مجانية!",de:"Ein Lächeln!",hi:"मुस्कान!",it:"Un sorriso!",sv:"Ett leende!",pl:"Uśmiech!",kk:"Күлкі!"},
+    keychain:{en:"Handmade Keychain",am:"Ձեռագործ բանալի",ru:"Ручной брелок",ua:"Ручний брелок",fa:"جاکلیدی دست‌ساز",ar:"ميدالية",de:"Schlüsselanhänger",hi:"चाबी का छल्ला",it:"Portachiavi",sv:"Nyckelring",pl:"Brelok",kk:"Кілтсалғыշ"},
+    arcard:{en:"AR Postcard",am:"AR բացիկ",ru:"AR открытка",ua:"AR листівка",fa:"کارت AR",ar:"بطاقة AR",de:"AR Postkarte",hi:"AR पोस्टकार्ड",it:"Cartolina AR",sv:"AR vykort",pl:"Pocztówka AR",kk:"AR хат"},
+    discount10:{en:"10% Discount",am:"10% Զեղչ",ru:"Скидка 10%",ua:"Знижка 10%",fa:"۱۰٪ تخفیف",ar:"خصم 10٪",de:"10% Rabatt",hi:"10% छूट",it:"Sconto 10%",sv:"10% Rabatt",pl:"10% Zniżki",kk:"10% жеңілдік"},
+    mystery:{en:"Mystery Bag",am:"Խորհրդավոր փաթեթ",ru:"Пакет-сюрприз",ua:"Сюрприз-пакет",fa:"کیسه سورپرایز",ar:"حقيبة مفاجآت",de:"Überraschungstüte",hi:"सप्राइज बैग",it:"Busta sorpresa",sv:"Överraskningspåse",pl:"Tajemnicza torba",kk:"Сюрприз сөмке"},
+    print:{en:"Mini Painting Print",am:"Փոքրիկ կտավ-տպագիր",ru:"Мини-принт картины",ua:"Міні-прінт картини",fa:"چاپ مینی",ar:"طباعة صغيرة",de:"Mini Kunstdruck",hi:"पेंटिंग प्रिंट",it:"Mini stampa",sv:"Konsttryck",pl:"Mini wydruk",kk:"Сурет баспасы"},
+    grand:{en:"GRAND PRIZE: Handmade Souvenir",am:"ԳԼԽԱՎՈՐ ՄՐՑԱՆԱԿ: Ձեռագործ հուշանվեր",ru:"ГЛАВНЫЙ ПРИЗ: Ручной сувенир",ua:"ГОЛОВНИЙ ПРИЗ: Ручний сувенір",fa:"جایزه بزرگ: سوغات دست‌ساز",ar:"الجائزة الكبرى: تذكار يدوي",de:"HAUPTPREIS: Souvenir",hi:"ग्रांड प्राइज: हस्तनिर्मित उपहार",it:"PREMIO GRANDE: Souvenir Fatto a Mano",sv:"STORVINST: Handgjord Souvenir",pl:"NAGRODA GŁÓWNA: Ręcznie Robiony Suwenir",kk:"БАС ЖҮЛДЕ: Қолдан жасалған кәдесый"}
+};
+
+const prizeOrder = [
+    "magnet","stickers","discount5","chocolate","bookmark","nothing",
+    "keychain","arcard","discount10","mystery","print","grand"
+];
+
+/* Alternating Red and Gold for the new look */
+const RED_COLOR = "#B91C1C"; // Deep Red
+const GOLD_COLOR = "#FFD700"; // Pure Gold
+const wheelColors = [
+    RED_COLOR, GOLD_COLOR, RED_COLOR, GOLD_COLOR, RED_COLOR, GOLD_COLOR,
+    RED_COLOR, GOLD_COLOR, RED_COLOR, GOLD_COLOR, RED_COLOR, GOLD_COLOR,
+];
+
+
+/* ======================= WHEEL DRAWING LOGIC ======================= */
+const canvas = document.getElementById("wheelCanvas");
+const ctx = canvas.getContext("2d");
+const radius = canvas.width / 2;
+const arc = (2 * Math.PI) / prizeOrder.length;
+let angle = 0;
+let currentLang = "en"; // Default language
+const languageSelect = document.getElementById("languageSelect");
+
+
+function drawWheel() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Draw outer glow/shadow
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = "rgba(0, 0, 0, 0.7)";
+    
+    for (let i = 0; i < prizeOrder.length; i++) {
+        const start = angle + i * arc;
+        const segmentColor = wheelColors[i];
+        const prizeKey = prizeOrder[i];
+        
+        // Use translation for text
+        const text = prizeTranslations[prizeKey][currentLang];
+
+        // Draw Segment
+        ctx.beginPath();
+        ctx.fillStyle = segmentColor;
+        ctx.moveTo(radius, radius);
+        ctx.arc(radius, radius, radius, start, start + arc);
+        ctx.fill();
+        
+        // Draw dividing lines (thin white)
+        ctx.strokeStyle = "#FFFFFF"; 
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Draw Text
+        ctx.save();
+        ctx.translate(radius, radius);
+        ctx.rotate(start + arc / 2);
+        
+        // Set text color based on background color for contrast
+        let textColor = segmentColor === RED_COLOR ? GOLD_COLOR : "#000000"; 
+        let fontSize = "bold 15px 'Inter', sans-serif";
+        
+        // Simple right alignment (text reads from rim to center)
+        ctx.textAlign = "right";
+        ctx.fillStyle = textColor;
+        ctx.font = fontSize;
+        ctx.textBaseline = "middle";
+        
+        // Adjust text position slightly further out for better visual separation
+        ctx.fillText(text, radius * 0.9, 0); 
+        
+        ctx.restore();
+    }
+    // Remove shadow for next draw operations
+    ctx.shadowBlur = 0;
+
+    // Draw center hub - bright gold accent
+    ctx.beginPath();
+    ctx.fillStyle = GOLD_COLOR;
+    ctx.arc(radius, radius, radius * 0.15, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.strokeStyle = RED_COLOR;
+    ctx.lineWidth = 8;
+    ctx.stroke();
+}
+window.onload = drawWheel;
+
+
+/* ======================= SPIN LOGIC ======================= */
+let spinning = false;
+const spinBtn = document.getElementById("spinBtn");
+const popup = document.getElementById("resultPopup");
+const popupContent = document.getElementById("popupContent");
+const prizeText = document.getElementById("prizeText");
+const popupTitle = document.getElementById("popupTitle"); 
+
+
+spinBtn.onclick = function() {
+    if (spinning) return;
+    spinning = true;
+    spinBtn.disabled = true;
+    spinBtn.classList.remove('pulse-shadow'); 
+
+    const numPrizes = prizeOrder.length;
+    const degreesPerSegment = 360 / numPrizes;
+
+    // 1. Select a random winning index (0 to 11)
+    const winningIndex = Math.floor(Math.random() * numPrizes); 
+
+    // 2. Calculate the target position: align segment's midpoint to the pointer (270 degrees)
+    const segmentMidpointDeg = (winningIndex * degreesPerSegment) + (degreesPerSegment / 2);
+    let degreesToAlign = 270 - segmentMidpointDeg;
+    degreesToAlign = (degreesToAlign % 360 + 360) % 360; 
+    
+    // 3. Add multiple full rotations for effect
+    const minRotations = 6;
+    const maxRotations = 10;
+    const fullSpins = Math.floor(Math.random() * (maxRotations - minRotations + 1)) + minRotations;
+    let finalAngleDegrees = (360 * fullSpins) + degreesToAlign; 
+    
+    // Add small random offset
+    finalAngleDegrees += (Math.random() * degreesPerSegment * 0.4) - (degreesPerSegment * 0.2); 
+    
+    const finalAngleRad = finalAngleDegrees * (Math.PI / 180);
+    
+    let start = performance.now();
+    let duration = 5500; 
+
+    function animate(now) {
+        let t = now - start;
+        if (t < duration) {
+            // Using the smooth easeOut function from the previous version
+            let currentRotationRad = easeOut(t, angle, finalAngleRad - angle, duration);
+            angle = currentRotationRad;
+            drawWheel();
+            requestAnimationFrame(animate);
+        } else {
+            finishSpin(winningIndex);
+        }
+    }
+    requestAnimationFrame(animate);
+};
+
+// Easing function for smooth stop
+function easeOut(t, b, c, d) {
+    t = t / d - 1;
+    return c * (t * t * t * t * t + 1) + b;
+}
+
+function finishSpin(winningIndex) {
+    spinning = false;
+    spinBtn.disabled = false;
+    spinBtn.classList.add('pulse-shadow'); 
+
+    const prizeKey = prizeOrder[winningIndex];
+    const prizeValue = prizeTranslations[prizeKey][currentLang];
+    const isGrandPrize = prizeKey === 'grand';
+
+    // Set popup text based on win type
+    if (isGrandPrize) {
+        popupTitle.innerText = translations.grandPrizeTitle[currentLang];
+        // Display only the description part of the GRAND PRIZE string if a colon is used
+        prizeText.innerText = prizeValue.includes(':') ? prizeValue.split(':')[1].trim() : prizeValue;
+    } else {
+        popupTitle.innerText = translations.youWon[currentLang];
+        prizeText.innerText = prizeValue;
+    }
+
+    // Show popup immediately
+    popup.style.display = "flex";
+    
+    // Use a very small timeout (1ms) to trigger the CSS transition
+    setTimeout(() => {
+        popupContent.classList.remove('opacity-0', 'scale-95');
+        popupContent.classList.add('opacity-100', 'scale-100');
+    }, 1);
+}
+
+function closeResult() {
+    // Hide popup with animation
+    popupContent.classList.remove('opacity-100', 'scale-100');
+    popupContent.classList.add('opacity-0', 'scale-95');
+    
+    // Wait for the faster 80ms transition before hiding the container
+    setTimeout(() => {
+        popup.style.display = "none";
+    }, 80);
+}
+
+/* ======================= Language Switch —————————————————— */
+function applyTranslations(lang) {
+    const titleSpan = document.getElementById("titleText").querySelector('span');
+    titleSpan.innerHTML = translations.title[lang];
+    document.getElementById("subtitleText").innerHTML = translations.subtitle[lang];
+    document.getElementById("spinBtn").innerHTML = translations.spin[lang];
+    // Popup Title and Close Button will be set on spin or close
+    // document.getElementById("popupTitle").innerHTML = translations.youWon[lang]; // Initialized on spin
+    document.getElementById("closeBtn").innerHTML = translations.claimPrize[lang];
+    drawWheel(); // Redraw wheel with new language
+}
+
+languageSelect.onchange = function() {
+    currentLang = this.value;
+    applyTranslations(currentLang);
+};
+
+// Initial state setup on load
+window.onload = function() {
+    drawWheel();
+    // Ensure the initial language state is applied
+    applyTranslations(currentLang); 
+};
+</script>
+
+</body>
+</html>
